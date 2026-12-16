@@ -214,7 +214,7 @@ function barreNav() {
   return `<nav class="nav" aria-label="Navigation">${TABS.map(([id, lab, i]) => `<a href="#${id}" class="${actif === id ? 'on' : ''}" ${actif === id ? 'aria-current="page"' : ''}><i>${ic(i)}</i>${lab}${id === 'commandes' && n ? `<em>${n}</em>` : ''}</a>`).join('')}</nav>`;
 }
 function entete(titre, sub, droite = '') {
-  return `<header class="top"><h1>${esc(titre)}</h1>${sub ? `<span class="sub">${sub}</span>` : ''}${window.FB && FB.horsLigne ? '<span class="chip c-red" title="Les changements seront envoyés dès le retour de la connexion">Hors ligne</span>' : '<span class="chip c-copy" title="Base Firebase de test : bubblily-test">Base de test</span>'}${droite ? `<div class="acts">${droite}</div>` : ''}</header>`;
+  return `<header class="top"><h1>${esc(titre)}</h1>${sub ? `<span class="sub">${sub}</span>` : ''}${window.FB && FB.horsLigne ? '<span class="chip c-red" title="Les changements seront envoyés dès le retour de la connexion">Hors ligne</span>' : `<span class="chip c-copy" title="Base Firebase : ${esc(window.BUBBLILY_CONFIG?.firebase?.projectId || '')}">${esc(window.BUBBLILY_CONFIG?.nomBase || '')}</span>`}${droite ? `<div class="acts">${droite}</div>` : ''}</header>`;
 }
 let rendreEnCours = false;
 function rendre() {

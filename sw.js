@@ -1,9 +1,9 @@
 /* Bubblily — service worker : l'appli s'ouvre même avec une connexion lente.
    Toujours la dernière version quand le réseau répond ; la copie en cache sinon.
    Les données ne passent jamais par ce cache (Firebase gère sa propre connexion). */
-const CACHE = 'bubblily-test-v1';
+const CACHE = 'bubblily-v2-v1';
 self.addEventListener('install', e => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('bubblily-test') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('bubblily-v2') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;

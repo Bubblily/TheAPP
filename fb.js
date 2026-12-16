@@ -34,7 +34,7 @@ const FB = window.FB = {
   async connexion(mail, mdp) { return signInWithEmailAndPassword(auth, mail, mdp); },
   async deconnexion() { await signOut(auth); location.hash = ''; location.reload(); },
   async oubli(mail) { return sendPasswordResetEmail(auth, mail); },
-  /* remplace toutes les données de test par un export (déjà nettoyé) */
+  /* remplace toutes les données par un export (déjà nettoyé) */
   async importer(data) {
     await update(ref(db), { stockapp: data, journal: null, cc_orders: null, public: null });
   }
@@ -136,7 +136,7 @@ function demarrerEquipe(user) {
   const ecoute = (p, f, err) => { const r = ref(db, p); onValue(r, f, err); abo.push(r); };
   ecoute('stockapp', snap => {
     S = snap.val();
-    if (!S) { S = null; document.getElementById('app').innerHTML = `<div class="login"><div class="card pad" style="display:flex;flex-direction:column;gap:12px"><b style="font-size:20px">La base de test est vide</b>${ROLE === 'maitre' ? '<div class="muted">Importe un export JSON de ta base actuelle pour commencer.</div><label class="btn car" style="text-align:center">Choisir le fichier d’export<input type="file" accept=".json,application/json" id="impf" hidden></label><div id="impmsg" class="small"></div>' : '<div class="muted">Le compte Maître doit d’abord importer les données.</div>'}<button class="btn" id="lout">Se déconnecter</button></div></div>`; document.getElementById('lout').onclick = () => FB.deconnexion(); const fi = document.getElementById('impf'); if (fi) fi.onchange = () => importerFichier(fi.files[0], document.getElementById('impmsg')); return; }
+    if (!S) { S = null; document.getElementById('app').innerHTML = `<div class="login"><div class="card pad" style="display:flex;flex-direction:column;gap:12px"><b style="font-size:20px">La base est vide</b>${ROLE === 'maitre' ? '<div class="muted">Importe un export JSON de l’ancienne base (bubblily-gestion → stockapp) pour commencer.</div><label class="btn car" style="text-align:center">Choisir le fichier d’export<input type="file" accept=".json,application/json" id="impf" hidden></label><div id="impmsg" class="small"></div>' : '<div class="muted">Le compte Maître doit d’abord importer les données.</div>'}<button class="btn" id="lout">Se déconnecter</button></div></div>`; document.getElementById('lout').onclick = () => FB.deconnexion(); const fi = document.getElementById('impf'); if (fi) fi.onchange = () => importerFichier(fi.files[0], document.getElementById('impmsg')); return; }
     reconstruire();
   }, e => { bootMsg('Accès refusé à la base (' + e.code + ').'); });
   ecoute('cc_orders', snap => {
@@ -168,7 +168,7 @@ async function importerFichier(file, msgEl) {
     if (x.stockapp && x.recettes === undefined) x = x.stockapp;
     if (!x.recettes || !x.ventes) { say('Ce fichier ne ressemble pas à un export de stockapp.'); return; }
     const avant = D; D = nettoyer(x); migrer(); const data = D; D = avant;
-    say('Envoi vers la base de test (' + (JSON.stringify(data).length / 1e6).toFixed(1) + ' Mo)…');
+    say('Envoi vers la base (' + (JSON.stringify(data).length / 1e6).toFixed(1) + ' Mo)…');
     await FB.importer(data);
     say('Import terminé.'); toast('Données importées');
   } catch (e) { console.error(e); say('Import impossible : ' + (e.code || e.message)); }

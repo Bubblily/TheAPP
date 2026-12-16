@@ -1,15 +1,15 @@
 /* Bubblily — configuration de la base Firebase utilisée par l'appli.
    Pour brancher l'appli sur une autre base, il suffit de changer ce fichier. */
 window.BUBBLILY_CONFIG = {
-  nomBase: 'Base de test',
+  nomBase: 'Bubblily V2',
   firebase: {
-    apiKey: 'AIzaSyAvgM9gfyW4mlrK11RiaU8zMTa1ooRubjQ',
-    authDomain: 'bubblily-test.firebaseapp.com',
-    databaseURL: 'https://bubblily-test-default-rtdb.firebaseio.com',
-    projectId: 'bubblily-test',
-    storageBucket: 'bubblily-test.firebasestorage.app',
-    messagingSenderId: '110271333672',
-    appId: '1:110271333672:web:01a5991583b66dd855fc1d'
+    apiKey: 'AIzaSyB9RmJ2E_DmKQT10S1ccvPTVYY9I8S0AYE',
+    authDomain: 'bubblily-v2.firebaseapp.com',
+    databaseURL: 'https://bubblily-v2-default-rtdb.firebaseio.com',
+    projectId: 'bubblily-v2',
+    storageBucket: 'bubblily-v2.firebasestorage.app',
+    messagingSenderId: '339270047833',
+    appId: '1:339270047833:web:b32d7745d27b7c4469f948'
   },
   // comptes Maître (accès complet) ; tout autre compte connecté est Manager
   maitres: ['abehrouz.nasreddine@gmail.com']

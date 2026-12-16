@@ -1,6 +1,6 @@
 # Bubblily — version de test branchée sur Firebase
 
-Cette version utilise la base Firebase **bubblily-test**. Ta base actuelle, **bubblily-gestion**, n'est jamais touchée.
+Cette version utilise la base Firebase **bubblily-v2**. Ta base actuelle, **bubblily-gestion**, n'est jamais touchée.
 Pour changer de base, il suffit de modifier `config.js`.
 
 ## 1. Mettre l'appli en ligne (GitHub Pages)
@@ -11,7 +11,7 @@ Pour changer de base, il suffit de modifier `config.js`.
    Ton appli actuelle, à la racine du dépôt, ne change pas.
 
 ## 2. Créer les comptes
-Console Firebase → projet **bubblily-test** → Authentication → Utilisateurs → **Ajouter un utilisateur**.
+Console Firebase → projet **bubblily-v2** → Authentication → Utilisateurs → **Ajouter un utilisateur**.
 - `abehrouz.nasreddine@gmail.com` : compte **Maître** (accès complet, journal des corrections).
 - Tout autre e-mail : compte **Manager**.
 
