@@ -197,18 +197,18 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </style>
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan||1;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<script src="js/core.js"></script>
-<script src="js/diag.js"></script>
-<script src="js/caisse.js"></script>
-<script src="js/cc.js"></script>
-<script src="js/stock.js"></script>
-<script src="js/recettes.js"></script>
-<script src="js/analyse.js"></script>
-<script src="js/admin.js"></script>
-<script src="js/historique.js"></script>
-<script src="js/main.js"></script>
+<script src="core.js"></script>
+<script src="diag.js"></script>
+<script src="caisse.js"></script>
+<script src="cc.js"></script>
+<script src="stock.js"></script>
+<script src="recettes.js"></script>
+<script src="analyse.js"></script>
+<script src="admin.js"></script>
+<script src="historique.js"></script>
+<script src="main.js"></script>
 <script src="config.js"></script>
-<script type="module" src="js/fb.js"></script>
+<script type="module" src="fb.js"></script>
 <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>
