@@ -194,6 +194,21 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .list button.grp{position:sticky;top:0;z-index:1;background:var(--soft);min-height:44px;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
 .list{overflow:auto;max-height:calc(100vh - 230px)}
 .diag .btn{white-space:normal;text-align:left;height:auto;padding:8px 14px}.diag{border-left:4px solid var(--line)}.diag.critique{border-left-color:var(--red)}.diag.important{border-left-color:var(--car)}.diag.info{border-left-color:var(--blue)}
+
+/* ---- téléphone : rien de caché sur le côté, textes qui passent à la ligne ---- */
+@media (max-width:600px){
+  .top .acts{flex-wrap:wrap;overflow:visible}
+  .top .acts .btn,.top .acts>a.btn{min-height:40px;padding:0 12px;font-size:14px}
+  .top .acts .seg{flex-wrap:wrap}
+  .pills{flex-wrap:wrap;overflow:visible}
+  .pills>*{min-height:40px}
+  .tile{min-height:88px;padding:10px 12px}
+  .tile .dot{width:24px;height:6px;border-radius:3px}
+  .tile b{font-size:13.5px;overflow-wrap:break-word;word-break:break-word}
+  .catbtn{background:var(--brandSoft);border-color:transparent;color:var(--brandInk);min-height:56px;font-size:16px}
+  .order .h{min-width:64px}
+  .row{min-width:0}
+}
 </style>
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan||1;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>

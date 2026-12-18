@@ -24,7 +24,7 @@ function chemin(p) {
   if (p === 'journalCaisse' || p.startsWith('journalCaisse/')) return 'journal' + p.slice(13);
   if (p === 'clickCollect/orders' || p.startsWith('clickCollect/orders/')) return 'cc_orders' + p.slice(19);
   if (p === 'ccSignal' || p.startsWith('ccSignal/')) return 'cc_signal' + p.slice(8);
-  if (p.startsWith('equipe/') || p.startsWith('demandes/')) return p;
+  if (p.startsWith('equipe/') || p.startsWith('demandes/') || p === 'bloques' || p.startsWith('bloques/')) return p;
   return 'stockapp/' + p;
 }
 const propre = v => v === undefined ? null : (v && typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : v;
@@ -36,6 +36,8 @@ const FB = window.FB = {
     for (const [p, v] of Object.entries(upd)) out[chemin(p)] = v && typeof v === 'object' && '__inc' in v ? increment(v.__inc) : propre(v);
     return update(ref(db), out).catch(e => { console.error(e); toast('⚠️ Enregistrement refusé par la base (' + (e.code || e.message) + ')'); });
   },
+  /* écriture qui renvoie l'erreur (page client : on doit savoir si la commande est acceptée) */
+  envoyer(upd) { const out = {}; for (const [p, v] of Object.entries(upd)) out[chemin(p)] = propre(v); return update(ref(db), out); },
   async connexion(mail, mdp) { return signInWithEmailAndPassword(auth, mail, mdp); },
   async deconnexion() { await signOut(auth); location.hash = ''; location.reload(); },
   async oubli(mail) { return sendPasswordResetEmail(auth, mail); },
@@ -46,12 +48,13 @@ const FB = window.FB = {
 };
 
 /* ---------- état local reçu de la base ---------- */
-let S = null, ORD = {}, JOUR = {}, PUBV = null;
+let S = null, ORD = {}, JOUR = {}, PUBV = null, BLQ = {};
 function reconstruire() {
   if (!S) return;
   D = S; migrer();
   D.clickCollect.orders = ORD;
   D.journalCaisse = JOUR;
+  D.bloques = BLQ;
   invalider(); if (typeof DG !== 'undefined') DG = null;
   if (!FB.pret) { FB.pret = true; ROUTE = route(); }
   rendre();
@@ -202,6 +205,7 @@ async function demarrerEquipe(user) {
     if (S) reconstruire();
   });
   ecoute('public', snap => { PUBV = snap.val(); });
+  ecoute('bloques', snap => { BLQ = snap.val() || {}; if (S) reconstruire(); });
 }
 
 /* gestion de l'équipe par le Maître */

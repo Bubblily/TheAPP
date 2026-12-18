@@ -13,7 +13,24 @@ function creneaux() {
   if (!out.some(x => !x.plein)) { const d = new Date(); d.setDate(d.getDate() + 1); out = gen(jour(d), minutes(s.debut), 'Demain'); }
   return out;
 }
-const STATUTS = { nouvelle: ['Nouvelle', 'c-car'], preparation: ['En préparation', 'c-blue'], prete: ['Prête', 'c-ok'], retiree: ['Retirée', 'c-gray'], refusee: ['Refusée', 'c-red'] };
+const STATUTS = { nouvelle: ['Nouvelle', 'c-car'], preparation: ['En préparation', 'c-blue'], prete: ['Prête', 'c-ok'], retiree: ['Retirée', 'c-gray'], refusee: ['Refusée', 'c-red'], absente: ['Non retirée', 'c-red'] };
+/* ---------- confiance et blocage des numéros ----------
+   Le numéro (chiffres seuls, format 06…) sert d'identifiant client.
+   Après N commandes non retirées, le numéro est bloqué : la base refuse alors ses nouvelles commandes. */
+const telCle = t => { let d = String(t || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('212')) d = '0' + d.slice(3); return d; };
+const seuilAbsences = () => Number(ccSet().seuilAbsences) || 2;
+const bloques = () => D.bloques || {};
+function historiqueClient(cle) {
+  const os = ccOrders().filter(o => (o.telCle || telCle(o.tel)) === cle);
+  return { retirees: os.filter(o => o.statut === 'retiree').length, absentes: os.filter(o => o.statut === 'absente').length, total: os.length, bloque: !!bloques()[cle] };
+}
+function pastilleConfiance(o) {
+  const cle = o.telCle || telCle(o.tel); const h = historiqueClient(cle);
+  if (h.bloque) return `<span class="chip c-red" title="Ce numéro est bloqué">🚫 Numéro bloqué</span>`;
+  if (h.absentes) return `<span class="chip c-red" title="Commandes non retirées par ce numéro">⚠ ${h.absentes} non retirée${h.absentes > 1 ? 's' : ''}</span>`;
+  if (h.retirees) return `<span class="chip c-ok" title="Commandes déjà retirées par ce numéro">✓ ${h.retirees} retirée${h.retirees > 1 ? 's' : ''}</span>`;
+  return `<span class="chip c-gray" title="Première commande de ce numéro">Nouveau client</span>`;
+}
 function delaiTexte(o) {
   if (o.jour !== auj()) { const d = new Date(); d.setDate(d.getDate() + 1); return { t: o.jour === jour(d) ? 'demain' : 'le ' + dateFr(o.jour), c: 'var(--ink2)' }; }
   const now = new Date(); const d = minutes(o.heure) - (now.getHours() * 60 + now.getMinutes());
@@ -49,35 +66,42 @@ function ccReglages() {
       <label class="f">Créneaux toutes les (min)<input class="inp" id="sp" type="number" min="5" step="5" value="${s.pas}"></label>
       <label class="f">Premier retrait<input class="inp" id="sdeb" type="time" value="${s.debut}"></label>
       <label class="f">Dernier retrait<input class="inp" id="sfin" type="time" value="${s.fin}"></label>
-      <label class="f">Commandes max par créneau<input class="inp" id="sc" type="number" min="1" value="${s.capacite}"></label></div>
+      <label class="f">Commandes max par créneau<input class="inp" id="sc" type="number" min="1" value="${s.capacite}"></label>
+      <label class="f">Bloquer un numéro après (non retirées)<input class="inp" id="sabs" type="number" min="1" value="${seuilAbsences()}"></label></div>
       <label class="f">Adresse du comptoir (affichée au client)<input class="inp" id="sa" value="${esc(s.adresse || '')}" placeholder="Rue, quartier, ville"></label>`,
-    actions: [{ label: 'Annuler' }, { label: 'Enregistrer', cls: 'p', fn: el => { ecrire({ 'clickCollect/settings': { ...s, delai: num(el, '#sd') ?? 15, pas: num(el, '#sp') || 15, debut: val(el, '#sdeb') || '07:30', fin: val(el, '#sfin') || '22:00', capacite: num(el, '#sc') || 4, adresse: val(el, '#sa') } }); toast('Réglages enregistrés'); } }]
+    actions: [{ label: 'Annuler' }, { label: 'Enregistrer', cls: 'p', fn: el => { ecrire({ 'clickCollect/settings': { ...s, delai: num(el, '#sd') ?? 15, pas: num(el, '#sp') || 15, debut: val(el, '#sdeb') || '07:30', fin: val(el, '#sfin') || '22:00', capacite: num(el, '#sc') || 4, seuilAbsences: num(el, '#sabs') || 2, adresse: val(el, '#sa') } }); toast('Réglages enregistrés'); } }]
   });
 }
 PAGES.commandes = {
   titre: 'Click & Collect', rendre() {
     const s = ccSet(); const os = ccOrders(); const ds = auj();
     const actives = os.filter(o => ['nouvelle', 'preparation', 'prete'].includes(o.statut)).sort((a, b) => (a.jour + a.heure).localeCompare(b.jour + b.heure));
-    const finies = os.filter(o => ['retiree', 'refusee'].includes(o.statut) && o.jour === ds);
+    const finies = os.filter(o => ['retiree', 'refusee', 'absente'].includes(o.statut) && o.jour === ds);
+    const bl = Object.entries(bloques());
     const n = k => os.filter(o => o.statut === k).length;
     const carte = o => {
       const [lab, cls] = STATUTS[o.statut]; const dl = delaiTexte(o);
-      const cta = { nouvelle: `<button class="btn" data-a="ccref" data-v="${o._k}">Refuser</button><button class="btn car" data-a="ccacc" data-v="${o._k}">Accepter</button>`, preparation: `<button class="btn dk" data-a="ccprete" data-v="${o._k}">Marquer prête</button>`, prete: `<button class="btn p" data-a="ccenc" data-v="${o._k}">Encaisser et remettre</button>` }[o.statut] || '';
+      const cta = { nouvelle: `<button class="btn" data-a="ccref" data-v="${o._k}">Refuser</button><button class="btn car" data-a="ccacc" data-v="${o._k}">Accepter</button>`, preparation: `<button class="btn dk" data-a="ccprete" data-v="${o._k}">Marquer prête</button>`, prete: `<button class="btn" data-a="ccabs" data-v="${o._k}">Non retirée</button><button class="btn p" data-a="ccenc" data-v="${o._k}">Encaisser et remettre</button>` }[o.statut] || '';
       return `<article class="card order" style="${o.statut === 'nouvelle' ? 'border-color:var(--car)' : o.statut === 'prete' ? 'border-color:var(--brand)' : ''}">
         <div class="h"><div class="small" style="font-weight:700">Retrait</div><b>${esc(o.heure)}</b><div style="font-size:12px;font-weight:700;color:${dl.c || 'var(--ink2)'}">${esc(dl.t || dl)}</div></div>
         <div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:8px">
-          <div class="row"><b style="font-size:16px">${esc(o.client)}</b><span class="muted">${esc(o.tel)}</span><span class="sp"></span><span class="chip ${cls}">${lab}</span></div>
+          <div class="row" style="flex-wrap:wrap"><b style="font-size:16px">${esc(o.client)}</b><a class="muted" href="tel:${esc(telCle(o.tel))}">${esc(o.tel)}</a>${pastilleConfiance(o)}<span class="sp"></span><span class="chip ${cls}">${lab}</span></div>
           <div>${o.items.map(i => `${i.qty} × ${esc(i.nom)}${i.composants ? ` <span class="small">(${i.composants.map(c => esc(c.recetteNom)).join(', ')})</span>` : ''}`).join(' · ')}</div>
           ${o.note ? `<div class="small">Note : ${esc(o.note)}</div>` : ''}
           <div class="row"><span class="muted">N° ${esc(o.num)} · à payer au retrait</span><span class="sp"></span><b style="font-size:17px;margin-right:4px">${dh(o.total, o.total % 1 ? 2 : 0)}</b>${cta}</div>
         </div></article>`;
     };
     return entete('Click & Collect', '', `<span class="muted" style="font-weight:600">Commandes en ligne ${s.ouvert ? 'ouvertes' : 'fermées'}</span><button class="tog ${s.ouvert ? 'on' : ''}" data-a="ccouv" aria-pressed="${s.ouvert}" aria-label="Ouvrir ou fermer les commandes en ligne"></button>`) + `<div class="main">
+      ${actives.length ? actives.map(carte).join('') : '<div class="card empty">Aucune commande en cours. Les nouvelles commandes apparaissent ici, en haut de la page.</div>'}
       <div class="kpis"><div class="kpi"><span>À accepter</span><b style="color:var(--car)">${n('nouvelle')}</b></div><div class="kpi"><span>En préparation</span><b>${n('preparation')}</b></div><div class="kpi"><span>Prêtes à retirer</span><b style="color:var(--brand)">${n('prete')}</b></div><div class="kpi"><span>Retirées aujourd’hui</span><b>${finies.filter(o => o.statut === 'retiree').length}</b></div></div>
       <div class="card pad row">${ic('clock')}<span style="flex:1">Préparation <b>${s.delai} min</b> minimum · créneaux de ${s.pas} min · ${s.debut} – ${s.fin} · ${s.capacite} commandes max par créneau</span><button class="btn" data-a="ccset">Réglages</button></div>
       <div class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2>Page de commande client</h2><div class="muted">Les clients commandent sans compte depuis leur téléphone et paient au retrait. Partage ce lien (QR code, Instagram, WhatsApp) : les commandes arrivent ici en direct et la tablette sonne.</div><div class="row" style="flex-wrap:wrap"><code style="flex:1;min-width:200px;word-break:break-all;background:var(--soft);padding:10px;border-radius:10px">${esc(lienClient())}</code><button class="btn" data-a="cclien">Copier le lien</button><a class="btn p" href="#client">Ouvrir la page client</a></div></div>
-      ${actives.length ? actives.map(carte).join('') : '<div class="card empty">Aucune commande en cours. Passe une commande depuis la page client pour essayer.</div>'}
-      ${finies.length ? `<details class="card pad"><summary style="font-weight:700;cursor:pointer">Terminées aujourd’hui (${finies.length})</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${finies.map(o => `<div class="row"><span class="chip ${STATUTS[o.statut][1]}">${STATUTS[o.statut][0]}</span><span style="flex:1">${esc(o.num)} · ${esc(o.client)} · retrait ${esc(o.heure)}</span><b>${dh(o.total)}</b></div>`).join('')}</div></details>` : ''}
+      ${finies.length ? `<details class="card pad"><summary style="font-weight:700;cursor:pointer">Terminées aujourd’hui (${finies.length})</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${finies.map(o => `<div class="row" style="flex-wrap:wrap"><span class="chip ${STATUTS[o.statut][1]}">${STATUTS[o.statut][0]}</span><span style="flex:1;min-width:160px">${esc(o.num)} · ${esc(o.client)} · retrait ${esc(o.heure)}</span><b>${dh(o.total)}</b></div>`).join('')}</div></details>` : ''}
+      <details class="card pad"><summary style="font-weight:700;cursor:pointer">Numéros bloqués (${bl.length})</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+        <div class="muted">Un numéro est bloqué automatiquement après <b>${seuilAbsences()}</b> commandes non retirées (réglable dans Réglages). Un numéro bloqué ne peut plus commander en ligne : la page client lui demande d’appeler la boutique.</div>
+        ${bl.length ? bl.map(([cle, b]) => `<div class="row" style="flex-wrap:wrap"><b style="flex:1;min-width:140px">${esc(cle)}</b><span class="small">${esc(b.raison || '')} · ${b.date ? dateFr(b.date) : ''}</span><button class="btn" data-a="ccdebloq" data-v="${esc(cle)}">Débloquer</button></div>`).join('') : '<div class="small">Aucun numéro bloqué.</div>'}
+        <div class="row" style="flex-wrap:wrap"><input class="inp" id="blnum" inputmode="tel" placeholder="06…" style="flex:1;min-width:140px"><button class="btn dan" data-a="ccbloqman">Bloquer ce numéro</button></div>
+      </div></details>
     </div>`;
   }
 };
@@ -86,6 +110,17 @@ Object.assign(ACTIONS, {
   ccprete: k => { ccStatut(k, 'prete'); toast('Commande prête'); },
   ccref: async k => { if (await confirmer('Refuser la commande ?', 'Le client ne sera pas prévenu automatiquement : appelle-le si besoin.', 'Refuser', 'car')) ccStatut(k, 'refusee'); },
   ccenc: k => { const o = ccOrders().find(x => x._k === k); if (o) ccEncaisser(o); },
+  ccabs: async k => {
+    const o = ccOrders().find(x => x._k === k); if (!o) return;
+    const cle = o.telCle || telCle(o.tel); const h = historiqueClient(cle); const n = h.absentes + 1; const seuil = seuilAbsences();
+    const bloquer = n >= seuil;
+    if (!await confirmer('Commande non retirée ?', `${esc(o.client)} (${esc(o.tel)}) n’est pas venu chercher ${esc(o.num)}. Ce sera sa ${n}${n === 1 ? 're' : 'e'} commande non retirée.${bloquer ? `<br><b>Son numéro sera bloqué</b> : il ne pourra plus commander en ligne.` : ` Au bout de ${seuil}, son numéro sera bloqué.`}`, 'Confirmer', 'car')) return;
+    const u = { ['clickCollect/orders/' + k + '/statut']: 'absente', ['clickCollect/orders/' + k + '/maj']: new Date().toISOString() };
+    if (bloquer && cle) u['bloques/' + cle] = { date: new Date().toISOString(), raison: n + ' commandes non retirées' };
+    ecrire(u); toast(bloquer ? 'Numéro bloqué' : 'Commande marquée non retirée');
+  },
+  ccdebloq: async cle => { if (await confirmer('Débloquer ce numéro ?', `${esc(cle)} pourra de nouveau commander en ligne.`, 'Débloquer')) { ecrire({ ['bloques/' + cle]: null }); toast('Numéro débloqué'); } },
+  ccbloqman: () => { const cle = telCle(document.getElementById('blnum')?.value); if (cle.length < 9) return toast('Numéro invalide'); ecrire({ ['bloques/' + cle]: { date: new Date().toISOString(), raison: 'bloqué à la main' } }); toast('Numéro bloqué'); },
   ccset: () => ccReglages(),
   ccouv: () => ecrire({ 'clickCollect/settings/ouvert': !ccSet().ouvert }),
   cccopy: async () => { const v = document.getElementById('cclien').value; try { await navigator.clipboard.writeText(v); toast('Lien copié'); } catch (e) { document.getElementById('cclien').select(); toast('Sélectionne le lien et copie-le'); } }
@@ -119,9 +154,13 @@ function clValider() {
   if (!/^(\+?\d{9,13})$/.test(tel)) return toast('Numéro de téléphone invalide');
   const s = creneaux().find(x => x.jour + '|' + x.h === CL.slot); if (!s || s.plein) { CL.slot = null; rendre(); return toast('Ce créneau vient d’être pris, choisis-en un autre'); }
   const k = nouvelleCle(); const num = 'CC-' + k.slice(-4).toUpperCase().replace(/[^A-Z0-9]/g, '7');
-  const o = { num, date: new Date().toISOString(), jour: s.jour, heure: s.h, client: CL.nom.trim(), tel: CL.tel.trim(), note: CL.note.trim(), items: CL.cart, total: +clTotal().toFixed(2), statut: 'nouvelle' };
-  ecrire({ ['clickCollect/orders/' + k]: o, 'ccSignal/last': { k, t: Date.now() } });
-  CL.last = o; CL.cart = []; CL.step = 'ok'; CL.slot = null; window.scrollTo(0, 0); rendre();
+  const o = { num, date: new Date().toISOString(), jour: s.jour, heure: s.h, client: CL.nom.trim(), tel: CL.tel.trim(), telCle: telCle(tel), note: CL.note.trim(), items: CL.cart, total: +clTotal().toFixed(2), statut: 'nouvelle' };
+  const u = { ['clickCollect/orders/' + k]: o, 'ccSignal/last': { k, t: Date.now() } };
+  const fini = () => { CL.last = o; CL.cart = []; CL.step = 'ok'; CL.slot = null; CL.envoi = false; window.scrollTo(0, 0); rendre(); };
+  if (!PUBLIC || !window.FB) { ecrire(u); return fini(); }
+  if (CL.envoi) return; CL.envoi = true; toast('Envoi de la commande…');
+  // page publique : on attend la réponse de la base (un numéro bloqué est refusé par la base)
+  FB.envoyer(u).then(fini).catch(() => { CL.envoi = false; ouvrir({ titre: 'Commande impossible', corps: '<p style="margin:0">Ce numéro ne peut pas commander en ligne. Appelle-nous ou passe directement à la boutique.</p>', actions: [{ label: 'OK', cls: 'p' }] }); });
 }
 PAGES.client = {
   titre: 'Commander', sansNav: true, rendre() {

@@ -36,7 +36,7 @@
       ".read": "((auth != null && auth.token.email_verified == true && (auth.token.email == 'abehrouz.nasreddine@gmail.com' || auth.token.email == 'abehrouznasreddine@gmail.com') || (auth != null && root.child('equipe').child(auth.uid).child('role').val() == 'maitre')) || (auth != null && root.child('equipe').child(auth.uid).child('role').val() == 'manager'))",
       ".write": "((auth != null && auth.token.email_verified == true && (auth.token.email == 'abehrouz.nasreddine@gmail.com' || auth.token.email == 'abehrouznasreddine@gmail.com') || (auth != null && root.child('equipe').child(auth.uid).child('role').val() == 'maitre')) || (auth != null && root.child('equipe').child(auth.uid).child('role').val() == 'manager'))",
       "$k": {
-        ".write": "((auth != null && auth.token.email_verified == true && (auth.token.email == 'abehrouz.nasreddine@gmail.com' || auth.token.email == 'abehrouznasreddine@gmail.com') || (auth != null && root.child('equipe').child(auth.uid).child('role').val() == 'maitre')) || (auth != null && root.child('equipe').child(auth.uid).child('role').val() == 'manager')) || (!data.exists() && newData.child('statut').val() == 'nouvelle')",
+        ".write": "((auth != null && auth.token.email_verified == true && (auth.token.email == 'abehrouz.nasreddine@gmail.com' || auth.token.email == 'abehrouznasreddine@gmail.com') || (auth != null && root.child('equipe').child(auth.uid).child('role').val() == 'maitre')) || (auth != null && root.child('equipe').child(auth.uid).child('role').val() == 'manager')) || (!data.exists() && newData.child('statut').val() == 'nouvelle' && newData.child('telCle').isString() && newData.child('telCle').val().matches(/^[0-9]{9,15}$/) && !root.child('bloques').child(newData.child('telCle').val()).exists())",
         ".validate": "newData.hasChildren(['date', 'jour', 'heure', 'client', 'tel', 'items', 'total', 'statut']) && newData.child('client').isString() && newData.child('client').val().length <= 60 && newData.child('tel').isString() && newData.child('tel').val().length <= 20 && newData.child('total').isNumber()"
       }
     },
@@ -53,6 +53,10 @@
       "pending": {
         ".validate": "newData.isNumber()"
       }
+    },
+    "bloques": {
+      ".read": "((auth != null && auth.token.email_verified == true && (auth.token.email == 'abehrouz.nasreddine@gmail.com' || auth.token.email == 'abehrouznasreddine@gmail.com') || (auth != null && root.child('equipe').child(auth.uid).child('role').val() == 'maitre')) || (auth != null && root.child('equipe').child(auth.uid).child('role').val() == 'manager'))",
+      ".write": "((auth != null && auth.token.email_verified == true && (auth.token.email == 'abehrouz.nasreddine@gmail.com' || auth.token.email == 'abehrouznasreddine@gmail.com') || (auth != null && root.child('equipe').child(auth.uid).child('role').val() == 'maitre')) || (auth != null && root.child('equipe').child(auth.uid).child('role').val() == 'manager'))"
     }
   }
 }
