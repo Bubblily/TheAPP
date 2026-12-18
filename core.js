@@ -202,6 +202,7 @@ const num = (el, sel) => { const v = parseFloat(String(val(el, sel)).replace(','
 
 /* ---------- navigation ---------- */
 const PAGES = {};      // id -> {titre, rendre(), maitre?:bool}
+const COURT = { commandes: 'Cmdes', recettes: 'Recet.', analyse: 'Stats' };
 const TABS = [['caisse', 'Caisse', 'caisse'], ['commandes', 'Commandes', 'bag'], ['stock', 'Stock', 'stock'], ['recettes', 'Recettes', 'rec'], ['analyse', 'Analyse', 'chart'], ['plus', 'Plus', 'menu']];
 const ONGLET_DE = { comptage: 'stock', achats: 'plus', finance: 'plus', diagnostic: 'plus', 'prix-glovo': 'recettes', donnees: 'plus', historique: 'caisse', 'gestion-caisse': 'caisse', equipe: 'plus' };
 let ROUTE = 'caisse';
@@ -211,7 +212,7 @@ window.addEventListener('hashchange', () => { ROUTE = route(); window.scrollTo(0
 function nbCCNouvelles() { return ent(D.clickCollect?.orders).filter(([, o]) => o && o.statut === 'nouvelle').length; }
 function barreNav() {
   const actif = ONGLET_DE[ROUTE] || ROUTE; const n = nbCCNouvelles();
-  return `<nav class="nav" aria-label="Navigation">${TABS.map(([id, lab, i]) => `<a href="#${id}" class="${actif === id ? 'on' : ''}" ${actif === id ? 'aria-current="page"' : ''}><i>${ic(i)}</i>${lab}${id === 'commandes' && n ? `<em>${n}</em>` : ''}</a>`).join('')}</nav>`;
+  return `<nav class="nav" aria-label="Navigation">${TABS.map(([id, lab, i]) => `<a href="#${id}" class="${actif === id ? 'on' : ''}" ${actif === id ? 'aria-current="page"' : ''}><i>${ic(i)}</i><span class="lg">${lab}</span><span class="ct">${COURT[id] || lab}</span>${id === 'commandes' && n ? `<em>${n}</em>` : ''}</a>`).join('')}</nav>`;
 }
 function entete(titre, sub, droite = '') {
   return `<header class="top"><h1>${esc(titre)}</h1>${sub ? `<span class="sub">${sub}</span>` : ''}${window.FB && FB.horsLigne ? '<span class="chip c-red" title="Les changements seront envoyés dès le retour de la connexion">Hors ligne</span>' : `<span class="chip c-copy" title="Base Firebase : ${esc(window.BUBBLILY_CONFIG?.firebase?.projectId || '')}">${esc(window.BUBBLILY_CONFIG?.nomBase || '')}</span>`}${droite ? `<div class="acts">${droite}</div>` : ''}</header>`;

@@ -237,12 +237,12 @@ PAGES.caisse = {
         <button class="big" data-a="encaisser" ${POS.cart.length ? '' : 'disabled'}><span>Encaisser</span><span>${dh2(t.net)}</span></button>`}
       </div></section>`;
     const cats = categoriesCaisse();
-    return entete('Caisse', '', `<button class="btn ${g ? 'glo' : ''}" data-a="glovo">${ic('bike')} ${g ? 'Quitter Glovo' : 'Glovo'}</button><button class="btn" data-a="corr">Corriger</button><a class="btn" href="#historique">${ic('hist', 18)} Historique</a><button class="btn" data-a="ferm">${ic('lock', 18)} Fermeture</button>${ROLE === 'maitre' ? `<a class="btn" href="#gestion-caisse" aria-label="Gérer la caisse">Gérer</a>` : ''}`) + `<div class="main">
+    return entete('Caisse', '', `<button class="btn ${g ? 'glo' : ''}" data-a="glovo">${ic('bike')} ${g ? 'Quitter Glovo' : 'Glovo'}</button><button class="btn sec" data-a="corr">Corriger</button><a class="btn sec" href="#historique">${ic('hist', 18)} Historique</a><button class="btn sec" data-a="ferm">${ic('lock', 18)} Fermeture</button>${ROLE === 'maitre' ? `<a class="btn sec" href="#gestion-caisse" aria-label="Gérer la caisse">Gérer</a>` : ''}<button class="btn phone-menu" data-a="cactions" aria-label="Autres actions">${ic('menu', 18)} Actions</button>`) + `<div class="main">
       ${g ? `<div class="glob">${ic('bike', 22)}<div style="flex:1"><b style="font-size:16px">Mode Glovo</b><div style="font-size:13px;opacity:.9">Prix Glovo affichés · commission ${nf(comGlovo() * 100)} % comptée en charge</div></div><label class="row" style="font-size:13px;font-weight:600">Afficher les produits absents de Glovo <button class="tog ${POS.horsGlovo ? 'on' : ''}" style="background:${POS.horsGlovo ? '#fff3' : '#0002'}" data-a="horsg" aria-pressed="${POS.horsGlovo}" aria-label="Afficher les produits absents de Glovo"></button></label></div>` : ''}
       <div class="pos"><div style="display:flex;flex-direction:column;gap:12px">
         ${caJour()}
         <label class="row card" style="padding:0 14px;min-height:50px;border-radius:14px">${ic('search', 18)}<input id="posq" type="search" data-in="posq" value="${esc(POS.q)}" placeholder="Rechercher un produit…" aria-label="Rechercher un produit" style="border:0;outline:0;background:transparent;flex:1;font-size:16px;min-height:48px"></label>
-        <button class="catbtn" data-a="catdlg">${ic('menu', 18)}<span style="flex:1;text-align:left">${POS.q ? 'Recherche' : esc(POS.cat === 'favoris' ? (g ? 'Sur Glovo' : 'Favoris') : POS.cat === 'menus' ? 'Menus' : POS.cat)}</span><span class="small" style="font-weight:700;color:var(--brand)">Changer de catégorie</span></button>
+        <button class="catbtn" data-a="catdlg">${ic('menu', 18)}<span style="flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${POS.q ? 'Recherche' : esc(POS.cat === 'favoris' ? (g ? 'Sur Glovo' : 'Favoris') : POS.cat === 'menus' ? 'Menus' : POS.cat)}</span><span class="small" style="font-weight:700;color:var(--brand);white-space:nowrap">Changer ▾</span></button>
         <div class="pgrid"><nav class="cats" aria-label="Catégories"><button class="${POS.cat === 'favoris' && !POS.q ? 'on' : ''}" data-a="cat" data-v="favoris">${g ? 'Sur Glovo' : 'Favoris'}</button>${menus.length ? `<button class="${POS.cat === 'menus' ? 'on' : ''}" data-a="cat" data-v="menus">Menus</button>` : ''}${cats.map(c => `<button class="${POS.cat === c && !POS.q ? 'on' : ''}" data-a="cat" data-v="${enc(c)}">${esc(c)}</button>`).join('')}</nav>
         <div>${grille}</div></div>
       </div>${panier}</div>${miniBar(t, g)}</div>`;
@@ -259,6 +259,12 @@ function caJour() {
   return `<button class="today" data-a="corr" aria-label="Voir les ventes du jour"><span class="muted" style="font-weight:600">Aujourd’hui</span><b>${dh2(ca)}</b><span class="muted">${tk.length} ticket${tk.length > 1 ? 's' : ''} · ${n} article${n > 1 ? 's' : ''}</span><span class="sp"></span><span class="small" style="font-weight:700;color:var(--brand)">Voir les tickets</span></button>`;
 }
 Object.assign(ACTIONS, {
+  cgo: v => { fermer(); location.hash = v; },
+  cactions: () => ouvrir({ titre: 'Actions de la caisse', corps: `<div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn" style="justify-content:flex-start;text-align:left;min-height:54px;width:100%;white-space:normal;font-size:16px" data-a="corr">Corriger un ticket</button>
+      <button class="btn" style="justify-content:flex-start;text-align:left;min-height:54px;width:100%;white-space:normal;font-size:16px" data-a="cgo" data-v="historique">${ic('hist', 18)} Historique des tickets</button>
+      <button class="btn" style="justify-content:flex-start;text-align:left;min-height:54px;width:100%;white-space:normal;font-size:16px" data-a="ferm">${ic('lock', 18)} Fermeture de caisse</button>
+      ${ROLE === 'maitre' ? `<button class="btn" style="justify-content:flex-start;text-align:left;min-height:54px;width:100%;white-space:normal;font-size:16px" data-a="cgo" data-v="gestion-caisse">Gérer la caisse (catégories, produits masqués)</button>` : ''}</div>`, actions: [{ label: 'Fermer' }] }),
   tap: v => { const r = rec(Number(v)); if (!r) return; if (POS.glovo && (!r.canaux?.glovo || !prixG(r))) return prixGlovoManquant(r); if (r.supplementEligible || r.toppingEligible) return choixOptions(r); ajouter(r); },
   menu: v => { const c = cache().combo.get(Number(v)); if (c) choixMenu(c); },
   cat: v => { POS.cat = dec(v); POS.q = ''; if (document.getElementById('dlg').classList.contains('open')) fermer(); rendre(); },
