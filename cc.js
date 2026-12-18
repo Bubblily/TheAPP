@@ -120,7 +120,7 @@ function clValider() {
   const s = creneaux().find(x => x.jour + '|' + x.h === CL.slot); if (!s || s.plein) { CL.slot = null; rendre(); return toast('Ce créneau vient d’être pris, choisis-en un autre'); }
   const k = nouvelleCle(); const num = 'CC-' + k.slice(-4).toUpperCase().replace(/[^A-Z0-9]/g, '7');
   const o = { num, date: new Date().toISOString(), jour: s.jour, heure: s.h, client: CL.nom.trim(), tel: CL.tel.trim(), note: CL.note.trim(), items: CL.cart, total: +clTotal().toFixed(2), statut: 'nouvelle' };
-  ecrire({ ['clickCollect/orders/' + k]: o });
+  ecrire({ ['clickCollect/orders/' + k]: o, 'ccSignal/last': { k, t: Date.now() } });
   CL.last = o; CL.cart = []; CL.step = 'ok'; CL.slot = null; window.scrollTo(0, 0); rendre();
 }
 PAGES.client = {

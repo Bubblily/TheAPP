@@ -3,7 +3,7 @@
 PAGES.plus = {
   titre: 'Plus', rendre() {
     const m = ROLE === 'maitre';
-    const tiles = [['achats', 'Achats et fournisseurs', 'Saisir un achat, contacts, quantités à commander', 'receipt', 1], ['finance', 'Finance', 'Compte de résultat, charges, seuil de rentabilité', 'money', 1], ['prix-glovo', 'Prix Glovo', 'Prix et disponibilité de chaque produit sur Glovo', 'bike', 0], ['commandes', 'Click & Collect', 'Commandes, horaires, délai, lien client', 'bag', 0], ['comptage', 'Comptage du stock', 'Compter les articles, voir les écarts', 'count', 0], ['historique', 'Historique caisse', 'Tickets des jours passés, fermetures' , 'hist', 0], ['gestion-caisse', 'Gestion de la caisse', 'Ordre des catégories, catégories et produits masqués', 'caisse', 1], ['diagnostic', 'Diagnostic', 'Anomalies des données, corrections à valider', 'warn', 1], ['donnees', 'Données', 'Importer un export de l’ancienne base', 'db', 1]];
+    const tiles = [['achats', 'Achats et fournisseurs', 'Saisir un achat, contacts, quantités à commander', 'receipt', 1], ['finance', 'Finance', 'Compte de résultat, charges, seuil de rentabilité', 'money', 1], ['prix-glovo', 'Prix Glovo', 'Prix et disponibilité de chaque produit sur Glovo', 'bike', 0], ['commandes', 'Click & Collect', 'Commandes, horaires, délai, lien client', 'bag', 0], ['comptage', 'Comptage du stock', 'Compter les articles, voir les écarts', 'count', 0], ['historique', 'Historique caisse', 'Tickets des jours passés, fermetures' , 'hist', 0], ['gestion-caisse', 'Gestion de la caisse', 'Ordre des catégories, catégories et produits masqués', 'caisse', 1], ['diagnostic', 'Diagnostic', 'Anomalies des données, corrections à valider', 'warn', 1], ['equipe', 'Équipe' + (Object.keys(window.FB?.demandes || {}).length ? ' (' + Object.keys(FB.demandes).length + ' demande)' : ''), 'Comptes autorisés, rôles Maître et Manager', 'user', 1], ['donnees', 'Données', 'Importer un export de l’ancienne base', 'db', 1]];
     return entete('Plus', m ? 'Compte Maître' : 'Compte Manager') + `<div class="main">
       <div class="tiles2">${tiles.filter(t => m || !t[4]).map(([h, t, d, i]) => `<a class="card tile2" href="#${h}"><i>${ic(i, 22)}</i><span><b style="display:block;font-size:16px">${esc(t)}</b><span class="muted" style="display:block;margin-top:4px">${esc(d)}</span></span></a>`).join('')}
       <button class="card tile2" style="text-align:left" data-a="ferm"><i>${ic('lock', 22)}</i><span><b style="display:block;font-size:16px">Fermeture de caisse</b><span class="muted" style="display:block;margin-top:4px">Fond de caisse, montant compté, écart du jour</span></span></button>
@@ -37,6 +37,30 @@ INPUTS.impf2 = async (v, t) => {
 Object.assign(ACTIONS, {
   copyjson: async () => { try { await navigator.clipboard.writeText(JSON.stringify(D)); toast('Données copiées (' + nf(JSON.stringify(D).length / 1e6, 1) + ' Mo)'); } catch (e) { toast('Copie refusée par le navigateur'); } }
 });
+
+/* ---- Équipe (comptes autorisés) ---- */
+PAGES.equipe = {
+  titre: 'Équipe', maitre: true, rendre() {
+    const moi = FB.user?.uid;
+    const membres = Object.entries(FB.equipe || {}).sort((a, b) => (a[1].email || '').localeCompare(b[1].email || ''));
+    const dem = Object.entries(FB.demandes || {});
+    const roleSel = (uid, r) => `<select class="inp" style="width:auto" data-ch="eqrole" data-uid="${esc(uid)}" ${uid === moi ? 'disabled' : ''}><option value="manager" ${r === 'manager' ? 'selected' : ''}>Manager</option><option value="maitre" ${r === 'maitre' ? 'selected' : ''}>Maître</option></select>`;
+    return entete('Équipe') + `<div class="main">
+      <div class="card pad" style="display:flex;flex-direction:column;gap:8px"><h2>Comment ajouter quelqu’un</h2>
+        <div class="muted">1. Crée son compte dans la console Firebase (projet ${esc(window.BUBBLILY_CONFIG?.firebase?.projectId || '')} → Authentication → Ajouter un utilisateur).<br>2. La personne se connecte une première fois sur l’appli : une demande apparaît ici.<br>3. Accepte-la comme Manager ou Maître. Un compte non accepté n’a accès à rien.</div></div>
+      ${dem.length ? `<div class="card pad" style="display:flex;flex-direction:column;gap:10px;border:2px solid var(--car)"><h2>Demandes d’accès</h2>${dem.map(([uid, d]) => `<div class="row" style="flex-wrap:wrap;gap:8px"><span style="flex:1;min-width:200px"><b>${esc(d.email || 'sans e-mail')}</b><span class="small" style="display:block">demandé le ${d.date ? dateFr(d.date) + ' à ' + heureFr(d.date) : '?'}</span></span><button class="btn p" data-a="eqok" data-v="${esc(uid)}" data-r="manager">Accepter (Manager)</button><button class="btn" data-a="eqok" data-v="${esc(uid)}" data-r="maitre">Accepter (Maître)</button><button class="btn dan" data-a="eqno" data-v="${esc(uid)}">Refuser</button></div>`).join('')}</div>` : ''}
+      <div class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2>Comptes autorisés</h2>
+        ${membres.length ? membres.map(([uid, m]) => `<div class="row" style="flex-wrap:wrap;gap:8px"><span style="flex:1;min-width:200px"><b>${esc(m.email || uid)}</b>${uid === moi ? '<span class="small" style="display:block">ton compte</span>' : ''}</span>${roleSel(uid, m.role)}${uid === moi ? '' : `<button class="btn dan" data-a="eqdel" data-v="${esc(uid)}">Retirer l’accès</button>`}</div>`).join('') : '<div class="muted">Aucun compte.</div>'}
+        <div class="small">Le Manager voit la caisse, les commandes, le stock, les recettes et l’analyse. Il ne voit ni les finances, ni le journal des corrections : la base elle-même lui refuse ces données.</div></div>
+    </div>`;
+  }
+};
+Object.assign(ACTIONS, {
+  eqok: async (v, t) => { await FB.accepter(v, t.dataset.r); toast('Accès accordé'); },
+  eqno: async v => { if (await confirmer('Refuser cette demande ?', 'Ce compte n’aura accès à rien. Pour le supprimer complètement, retire-le aussi dans la console Firebase (Authentication).', 'Refuser', 'dan')) { await FB.retirer(v); toast('Demande refusée'); } },
+  eqdel: async v => { if (await confirmer('Retirer l’accès ?', 'Ce compte ne pourra plus rien voir ni modifier.', 'Retirer', 'dan')) { await FB.retirer(v); toast('Accès retiré'); } }
+});
+INPUTS.eqrole = (v, t) => { FB.changerRole(t.dataset.uid, v).then(() => toast('Rôle modifié')); };
 
 /* ---- Diagnostic ---- */
 let DG = null;

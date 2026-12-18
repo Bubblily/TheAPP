@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'ma.bubblily.caisse'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'ma.bubblily.caisse'
+        minSdk 24
+        targetSdk 34
+        // numéro de version = numéro de la compilation GitHub, pour que chaque APK remplace le précédent
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+        versionName "2.0." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+
+    signingConfigs {
+        // clé fixe : chaque nouvel APK s'installe par-dessus l'ancien sans perdre la connexion
+        bubblily {
+            storeFile file('bubblily.keystore')
+            storePassword 'bubblily-caisse'
+            keyAlias 'bubblily'
+            keyPassword 'bubblily-caisse'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.bubblily
+        }
+        debug {
+            signingConfig signingConfigs.bubblily
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+}

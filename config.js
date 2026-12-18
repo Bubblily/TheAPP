@@ -11,6 +11,6 @@ window.BUBBLILY_CONFIG = {
     messagingSenderId: '339270047833',
     appId: '1:339270047833:web:b32d7745d27b7c4469f948'
   },
-  // comptes Maître (accès complet) ; tout autre compte connecté est Manager
-  maitres: ['abehrouz.nasreddine@gmail.com']
+  // compte Maître principal (adresse exacte, e-mail vérifié). Les autres comptes sont acceptés par le Maître dans Plus → Équipe
+  maitres: ['abehrouz.nasreddine@gmail.com', 'abehrouznasreddine@gmail.com']
 };

@@ -203,7 +203,7 @@ const num = (el, sel) => { const v = parseFloat(String(val(el, sel)).replace(','
 /* ---------- navigation ---------- */
 const PAGES = {};      // id -> {titre, rendre(), maitre?:bool}
 const TABS = [['caisse', 'Caisse', 'caisse'], ['commandes', 'Commandes', 'bag'], ['stock', 'Stock', 'stock'], ['recettes', 'Recettes', 'rec'], ['analyse', 'Analyse', 'chart'], ['plus', 'Plus', 'menu']];
-const ONGLET_DE = { comptage: 'stock', achats: 'plus', finance: 'plus', diagnostic: 'plus', 'prix-glovo': 'recettes', donnees: 'plus', historique: 'caisse', 'gestion-caisse': 'caisse' };
+const ONGLET_DE = { comptage: 'stock', achats: 'plus', finance: 'plus', diagnostic: 'plus', 'prix-glovo': 'recettes', donnees: 'plus', historique: 'caisse', 'gestion-caisse': 'caisse', equipe: 'plus' };
 let ROUTE = 'caisse';
 function route() { const h = (location.hash || '').replace('#', ''); return PAGES[h] ? h : 'caisse'; }
 function aller(r) { if (location.hash !== '#' + r) location.hash = r; else rendre(); }
